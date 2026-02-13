@@ -1,0 +1,486 @@
+# API Routing Configuration - 3-Tier Failover System
+# Version: 1.0
+# Date: 2025-10-29
+#
+# This configuration defines API failover chains for each task.
+# Each task has a primary provider and 2-3 fallback providers.
+#
+# Failure Detection:
+# - 429 Rate Limit → Try next provider
+# - finish_reason: 2 (SAFETY) → Try different API endpoint
+# - Quota Exceeded → Skip provider
+# - Network Error → Retry once, then failover
+
+# ============================================================================
+# PROVIDER DEFINITIONS
+# ============================================================================
+
+providers:
+  # Tier 1: Primary Gemini API (Account 1)
+  gemini_primary:
+    type: gemini
+    api_key_env: GEMINI_API_KEY
+    endpoint: https://generativelanguage.googleapis.com/v1beta
+    rate_limit_rpm: 1000
+    models:
+      - gemini-2.5-flash
+      - gemini-2.5-pro
+      - gemini-2.5-flash-image
+      - gemini-2.0-flash
+    retry_on_failure: true
+    max_retries: 1
+
+  # Tier 2: Backup Gemini API #1 (Account 2) - DIFFERENT KEY!
+  gemini_backup_1:
+    type: gemini
+    api_key_env: GEMINI_API_KEY_2
+    endpoint: https://generativelanguage.googleapis.com/v1beta
+    rate_limit_rpm: 1000
+    models:
+      - gemini-2.5-flash
+      - gemini-2.5-pro
+      - gemini-2.5-flash-image
+      - gemini-2.0-flash
+    retry_on_failure: true
+    max_retries: 1
+
+  # Tier 3: Backup Gemini API #2 (Account 3) - DIFFERENT KEY!
+  gemini_backup_2:
+    type: gemini
+    api_key_env: GEMINI_API_KEY_3
+    endpoint: https://generativelanguage.googleapis.com/v1beta
+    rate_limit_rpm: 1000
+    models:
+      - gemini-2.5-flash
+      - gemini-2.5-pro
+      - gemini-2.5-flash-image
+      - gemini-2.0-flash
+    retry_on_failure: true
+    max_retries: 1
+
+  # Tier 4: Backup Gemini API #3 (Account 4) - DIFFERENT KEY!
+  gemini_backup_3:
+    type: gemini
+    api_key_env: GEMINI_API_KEY_BACKUP
+    endpoint: https://generativelanguage.googleapis.com/v1beta
+    rate_limit_rpm: 1000
+    models:
+      - gemini-2.5-flash
+      - gemini-2.5-pro
+      - gemini-2.5-flash-image
+      - gemini-2.0-flash
+    retry_on_failure: true
+    max_retries: 1
+
+  # Tier 5: OpenRouter (Multi-Model Access)
+  openrouter:
+    type: openrouter
+    api_key_env: OPENROUTER_API_KEY
+    endpoint: https://openrouter.ai/api/v1
+    rate_limit_rpm: 200
+    models:
+      # ✅ FREE MODELS FIRST (100% cost savings!)
+      - google/gemini-2.5-flash:free           # ⭐⭐⭐⭐⭐ Best for long content (1M context)
+      - google/gemini-2.0-flash-thinking-exp:free  # ⭐⭐⭐⭐⭐ Best for planning (32K context)
+      - meta-llama/llama-3.2-90b-vision-instruct:free  # ⭐⭐⭐⭐ Great for analysis (128K)
+      - qwen/qwen-2.5-72b-instruct:free            # ⭐⭐⭐⭐ Fast for FAQ/metadata (32K)
+
+      # 💰 PAID FALLBACKS (only if all free models fail)
+      - anthropic/claude-3.5-haiku   # Proven to work in Tasks 6 & 7
+      - anthropic/claude-3.5-sonnet
+      - openai/gpt-4o-mini
+      - openai/gpt-4o
+    retry_on_failure: true
+    max_retries: 1
+
+  # Special: Perplexity (Research Only)
+  perplexity:
+    type: perplexity
+    api_key_env: PERPLEXITY_API_KEY
+    endpoint: https://api.perplexity.ai
+    rate_limit_rpm: 20
+    models:
+      - sonar
+      - sonar-pro
+    retry_on_failure: false
+    max_retries: 0
+
+# ============================================================================
+# SHARED DEFAULT FALLBACK CHAIN (Tiers 2-9)
+# All tasks use this chain after their primary fails
+# ============================================================================
+
+default_fallbacks:
+  # Tier 2-4: FREE Gemini Direct API (4 different accounts!)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash
+  # gemini-2.5-flash has truncation bug (returns MAX_TOKENS at ~60 tokens)
+  - provider: gemini_backup_1
+    model: gemini-2.0-flash
+    timeout_seconds: 45
+  - provider: gemini_backup_2
+    model: gemini-2.0-flash
+    timeout_seconds: 45
+  - provider: gemini_backup_3
+    model: gemini-2.0-flash
+    timeout_seconds: 45
+  # Tier 5-7: FREE OpenRouter Models (tested & verified 2026-01-30)
+  - provider: openrouter
+    model: nousresearch/hermes-3-llama-3.1-405b:free  # ✅ 405B params, best quality FREE
+    timeout_seconds: 90
+  - provider: openrouter
+    model: qwen/qwen3-next-80b-a3b-instruct:free  # ✅ 80B params, excellent quality
+    timeout_seconds: 60
+  - provider: openrouter
+    model: mistralai/mistral-small-3.1-24b-instruct:free  # ✅ 24B params, fast & reliable
+    timeout_seconds: 60
+  # Tier 8-10: PAID OpenRouter Models (last resort)
+  - provider: openrouter
+    model: openai/gpt-4o-mini
+    timeout_seconds: 60
+  - provider: openrouter
+    model: deepseek/deepseek-chat
+    timeout_seconds: 60
+  - provider: openrouter
+    model: anthropic/claude-3.5-haiku
+    timeout_seconds: 60
+
+# ============================================================================
+# TASK-SPECIFIC ROUTING (Primary Only - fallbacks use default_fallbacks)
+# ============================================================================
+
+task_routing:
+  # =========================================================================
+  # SIMPLIFIED TASK ROUTING - Primary Only (fallbacks use default_fallbacks)
+  # =========================================================================
+
+  # =========================================================================
+  # EPIC 19: SMART CLIENT ONBOARDING TASKS
+  # =========================================================================
+
+  # Brand Analysis: Analyzes brand voice and tone from website content
+  # Part of Smart Client Onboarding pipeline (STORY-19-003)
+  brand_analysis:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.0-flash
+      timeout_seconds: 45
+
+  # Metadata Enrichment: Generates blog_title, lsi_keywords, and style
+  # Part of Smart Client Onboarding pipeline (LLM #2 - content strategy)
+  metadata_enrichment:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.0-flash
+      timeout_seconds: 60
+
+  # Keyword Generation: Generates SEO keywords from brand analysis
+  # Part of Smart Client Onboarding pipeline (LLM #3 - keyword discovery)
+  keyword_generation:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.0-flash
+      timeout_seconds: 60
+
+  # Competitor Discovery: Finds competitors from brand/industry analysis
+  # Part of Smart Client Onboarding pipeline
+  competitor_discovery:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.0-flash
+      timeout_seconds: 45
+
+  # =========================================================================
+  # CONTENT PIPELINE TASKS
+  # =========================================================================
+
+  # Task 2: Preliminary Planning (UPGRADED to Pro - strategic foundation)
+  task_02_preliminary_planning:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.5-pro
+      timeout_seconds: 45
+
+  # Task 3: Research (Perplexity PRIMARY - special case)
+  task_03_research:
+    primary:
+      provider: perplexity
+      model: sonar-pro
+      timeout_seconds: 90
+
+  # Task 4: SERP Analysis (Tier 2 start - saves Pro quota)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash
+  task_04_serp_analysis:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 4: Gap Title Generation (Epic 18 BUG-RTL-01 Fix)
+  # Generates language-appropriate section titles from content gaps
+  task_04_gap_title:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 15
+
+  # Task 4.5: Visual Citation Detection (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash
+  task_04_5_visual_detection:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 20
+
+  # Task 5: Competitor Identification (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash
+  # gemini-2.5-flash has truncation bug (returns MAX_TOKENS at ~60 tokens)
+  task_05_competitor_identification:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 5: Competitor Sanitization (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_05_competitor_sanitization:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 6: Generate Outline (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_06_generate_outline:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 7: Enhance Outline (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_07_enhance_outline:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 45
+
+  # Task 8: Generate Introduction (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_08_generate_introduction:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 60
+
+  # Task 9: Generate Modules (UPGRADED to Pro - core content quality)
+  task_09_generate_modules:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.5-pro
+      timeout_seconds: 120
+
+  # Task 10: Generate FAQ (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_10_generate_faq:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 90
+
+  # Task 11: Generate Conclusion (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_11_generate_conclusion:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 11: Generate CTA (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_11_generate_cta:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 20
+
+  # Task 12: SEO Title (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_12_seo_title:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 20
+
+  # Task 12: Meta Description (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_12_meta_description:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 20
+
+  # Task 13: Style Selection (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_13_style_selection:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 15
+
+  # Task 13: Category Detection (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_13_category:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 10
+
+  # Task 14: Validate Quality (UPGRADED to Pro - critical quality gate)
+  task_14_validate_quality:
+    primary:
+      provider: gemini_primary
+      model: gemini-2.5-pro
+      timeout_seconds: 60
+
+  # Task 15.5: Generate Schema (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_15_5_generate_schema:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 30
+
+  # Task 17: Inject Internal Links (Tier 2 start)
+  # Epic 18 Fix: Changed from gemini-2.5-flash to gemini-2.0-flash (truncation bug)
+  task_17_inject_internal_links:
+    primary:
+      provider: gemini_backup_1
+      model: gemini-2.0-flash
+      timeout_seconds: 75
+
+  # =========================================================================
+  # SPECIAL TASKS - NOT using default_fallbacks (Image Generation)
+  # =========================================================================
+  task_13_5_generate_image_1:
+    use_default_fallbacks: false
+    primary:
+      provider: openrouter_image
+      model: gemini-2.5-flash-image
+      timeout_seconds: 25
+    fallbacks:
+      - provider: flux
+        model: flux-1.1-pro
+        timeout_seconds: 30
+      - provider: pollinations
+        model: flux
+        timeout_seconds: 30
+    notes: "IMAGE API - 3-tier: OpenRouter Image → FLUX → Pollinations"
+
+  task_13_5_generate_image_2:
+    use_default_fallbacks: false
+    primary:
+      provider: openrouter_image
+      model: gemini-2.5-flash-image
+      timeout_seconds: 25
+    fallbacks:
+      - provider: flux
+        model: flux-1.1-pro
+        timeout_seconds: 30
+      - provider: pollinations
+        model: flux
+        timeout_seconds: 30
+
+  task_13_5_generate_image_3:
+    use_default_fallbacks: false
+    primary:
+      provider: openrouter_image
+      model: gemini-2.5-flash-image
+      timeout_seconds: 25
+    fallbacks:
+      - provider: flux
+        model: flux-1.1-pro
+        timeout_seconds: 30
+      - provider: pollinations
+        model: flux
+        timeout_seconds: 30
+
+  task_13_5_generate_image_4:
+    use_default_fallbacks: false
+    primary:
+      provider: openrouter_image
+      model: gemini-2.5-flash-image
+      timeout_seconds: 25
+    fallbacks:
+      - provider: flux
+        model: flux-1.1-pro
+        timeout_seconds: 30
+      - provider: pollinations
+        model: flux
+        timeout_seconds: 30
+
+# ============================================================================
+# FAILOVER BEHAVIOR CONFIGURATION
+# ============================================================================
+
+failover_settings:
+  # Errors that trigger immediate failover (no retry)
+  immediate_failover_errors:
+    - 429  # Rate limit exceeded
+    - 403  # Forbidden (quota)
+    - 401  # Unauthorized (bad key)
+
+  # Errors that trigger retry on same provider first
+  retry_first_errors:
+    - 500  # Internal server error
+    - 502  # Bad gateway
+    - 503  # Service unavailable
+    - 504  # Gateway timeout
+
+  # Safety block detection
+  safety_block_detection:
+    - "finish_reason: 2"
+    - "SAFETY"
+    - "blocked"
+
+  # Global timeout settings
+  default_timeout: 30
+  max_total_time: 120  # Maximum time across all providers
+
+  # Retry configuration
+  retry_delay_seconds: 2
+  exponential_backoff: true
+  backoff_multiplier: 2
+
+# ============================================================================
+# MONITORING & LOGGING
+# ============================================================================
+
+monitoring:
+  log_level: INFO
+  log_provider_switches: true
+  log_latency: true
+  track_usage: true
+  alert_on_all_failures: true
+
+usage_tracking:
+  enabled: true
+  log_file: output/logs/api_usage.jsonl
+  track_fields:
+    - task_id
+    - provider_used
+    - model_used
+    - tokens_used
+    - latency_ms
+    - attempt_number
+    - success
+    - error_type
+
+# ============================================================================
+# COST OPTIMIZATION (Future)
+# ============================================================================
+
+cost_optimization:
+  enabled: false
+  prefer_free_models: true
+  monthly_budget_usd: 0  # Currently all free
+  alert_at_percentage: 80

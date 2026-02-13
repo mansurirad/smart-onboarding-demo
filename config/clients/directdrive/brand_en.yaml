@@ -1,0 +1,113 @@
+# DirectDrive - English Language Brand Configuration
+# Epic 18: Multi-Tenant Multi-Language Platform
+# Language: English (en)
+# Created: 2025-01-28
+
+# Language Settings
+language:
+  code: "en"
+  name: "English"
+  direction: "ltr"
+  locale: "en-US"
+
+# Brand Voice in English
+brand_voice:
+  tone: "Professional, confident, and solutions-focused"
+
+  characteristics:
+    - "Authoritative positioning as market leader"
+    - "Technical expertise emphasis (not generic advice)"
+    - "Practical knowledge of Iraq's logistics challenges"
+    - "Emphasis on reliability and security"
+    - "Problem-solving approach (not just service listing)"
+
+  writing_style:
+    - "Professional but accessible language"
+    - "Expert-focused without jargon overload"
+    - "Confident without arrogance"
+    - "Practical examples from Iraq/Kurdistan operations"
+    - "Solutions-oriented (address pain points directly)"
+
+# Taglines and Headlines (English)
+taglines:
+  primary: "Your Trusted Partner for Iraq Logistics"
+  international: "Trusted, Secure Cross-Border Partner"
+  local: "Unmatched Local Knowledge in Iraq"
+  expertise: "Deep Iraq Market Knowledge and Regulatory Expertise"
+
+# Call-to-Actions (English)
+cta:
+  contact: "Contact us today for a free consultation"
+  quote: "Request a quote for your logistics needs"
+  learn_more: "Learn more about our services"
+  partner: "Partner with Iraq's trusted logistics expert"
+
+# Content Templates (English)
+templates:
+  introduction:
+    company_intro: |
+      Direct Drive Logistic is Iraq's leading logistics and freight forwarding
+      company, providing comprehensive transportation solutions across the
+      region. With deep local expertise and international reach, we navigate
+      the complexities of Iraq's logistics landscape.
+
+    service_intro: |
+      Our team of experienced logistics professionals delivers reliable,
+      secure shipping solutions for businesses operating in and around Iraq.
+
+  closing:
+    standard: |
+      For more information about our logistics services or to discuss your
+      specific transportation needs, contact Direct Drive Logistic today.
+
+    call_to_action: |
+      Ready to streamline your Iraq logistics operations? Contact our team
+      of experts for a customized solution.
+
+# SEO Content Guidelines (English)
+seo:
+  meta_description_template: "{service} services in Iraq - Direct Drive Logistic provides reliable {service} solutions across Baghdad, Erbil, Basra, and beyond."
+
+  title_templates:
+    service: "{service} Services in Iraq | Direct Drive Logistic"
+    location: "{service} in {city}, Iraq | Direct Drive Logistic"
+    guide: "{topic}: Complete Guide for Iraq | Direct Drive Logistic"
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# Epic 18 BUG-RTL-01 Wave 5: UI Text Localization
+# English defaults - matches DEFAULT_UI_TEXT in Task 15 for consistency
+# ═══════════════════════════════════════════════════════════════════════════════
+ui_text:
+  # Section Headings
+  faq_title: "Frequently Asked Questions"
+  conclusion_title: "Conclusion"
+
+  # Mid-Article CTA
+  mid_cta_heading: "Need Reliable Delivery Services?"
+  mid_cta_text: "Get a free quote today. Fast, secure, and professional logistics solutions tailored to your needs."
+  mid_cta_button: "Get Your Free Quote Now"
+
+  # Bottom CTA
+  bottom_cta_button: "Get Your Free Quote Now"
+
+  # Trust Signals
+  trust_deliveries: "Deliveries Completed"
+  trust_certified: "Certified"
+  trust_support: "Support Available"
+
+  # Contact Section
+  contact_heading: "Contact Us for a Consultation"
+  contact_location_title: "Location"
+  contact_location_link: "View on Google Maps"
+  contact_phone_title: "Phone & WhatsApp"
+  contact_whatsapp_button: "Message on WhatsApp"
+  contact_email_title: "Email"
+  contact_email_hint: "Click to send email"
+
+# Metadata
+metadata:
+  version: "1.1"
+  language_code: "en"
+  created_date: "2025-01-28"
+  last_updated: "2026-02-01"
+  epic: "Epic 18 - Multi-Tenant Architecture"

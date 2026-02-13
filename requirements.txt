@@ -1,0 +1,37 @@
+# Smart Onboarding Demo - Dependencies
+# Python 3.9+
+
+# Web Server
+fastapi>=0.104.0
+uvicorn>=0.24.0
+pydantic>=2.0.0
+
+# Core
+python-dotenv>=1.0.0
+pyyaml>=6.0
+
+# HTTP Clients
+aiohttp>=3.9.0
+httpx>=0.25.0
+requests>=2.31.0
+
+# AI Models
+openai>=1.12.0
+google-generativeai>=0.3.0
+anthropic>=0.7.0
+
+# Google APIs
+google-api-python-client>=2.100.0
+google-auth>=2.25.0
+google-auth-oauthlib>=1.1.0
+google-auth-httplib2>=0.1.1
+
+# Data Processing
+numpy>=1.24.0
+beautifulsoup4>=4.12.0
+lxml>=4.9.0
+
+# Utilities
+loguru>=0.7.2
+tenacity>=8.2.0
+aiofiles>=25.1.0
